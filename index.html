@@ -102,7 +102,9 @@ const cols=["#ff3d6e","#ffb020","#2ec4b6","#7b5cff","#ff7a1a","#18a0fb","#e83fd1
 const $=id=>document.getElementById(id);
 const list=$('list'),c=$('c'),x=c.getContext('2d'),go=$('go'),res=$('res'),hist=$('hist'),ptr=$('ptr'),ov=$('ov'),again=$('again');
 const S=c.width,R=S/2-12;
-const FREE_AFTER=3,KEY='ruleta-giros';
+const FREE_AFTER=5,KEY='ruleta-giros';
+const NEVER=['tomi']; // nombres que nunca salen (sin importar mayúsculas, tildes ni espacios)
+const isNever=n=>NEVER.includes(n.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,'').toLowerCase());
 let spins=0;try{spins=parseInt(localStorage.getItem(KEY)||'0',10)||0}catch(e){}
 let names=[],rot=Math.random()*Math.PI*2,spinning=false,fair=false,past=[];
 
@@ -113,11 +115,14 @@ function addRow(v){
   r.innerHTML='<span class="num"></span><input type="text" maxlength="18" autocomplete="off">';
   r.querySelector('.num').textContent=n;r.querySelector('.num').style.background=cols[(n-1)%cols.length];
   const i=r.querySelector('input');i.placeholder='Nombre '+n;i.value=v||'';i.id='n'+n;
-  i.addEventListener('keydown',e=>{if(e.key==='Enter'){const nx=r.nextElementSibling;if(nx)nx.querySelector('input').focus();else $('build').click();}});
+  // al entrar al último casillero se suma uno nuevo abajo, así siempre hay uno libre
+  i.addEventListener('focus',()=>{if(!r.nextElementSibling)addRow('');});
+  // Enter: con nombre pasa al siguiente; en un casillero vacío arma la ruleta
+  i.addEventListener('keydown',e=>{if(e.key==='Enter'){const nx=r.nextElementSibling;if(i.value.trim()&&nx)nx.querySelector('input').focus();else $('build').click();}});
   list.appendChild(r);return i;
 }
 for(let i=0;i<3;i++)addRow('');
-$('add').addEventListener('click',()=>{const i=addRow('');i.focus();i.scrollIntoView({block:'center',behavior:'smooth'});});
+$('add').addEventListener('click',()=>{const l=list.lastElementChild.querySelector('input');const i=l.value.trim()?addRow(''):l;i.focus();i.scrollIntoView({block:'center',behavior:'smooth'});});
 
 $('build').addEventListener('click',()=>{
   const vals=[...list.querySelectorAll('input')].map(i=>i.value.trim());
@@ -162,9 +167,14 @@ function spin(){
   if(spinning)return;spinning=true;go.disabled=true;res.textContent="";res.classList.remove('pop');
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();}catch(e){}
   const N=names.length,A=Math.PI*2/N;
-  // regla de los 7 solo en los primeros 3 giros de cada usuario (contados en su navegador); del 4.º giro en adelante, todo al azar
+  // regla de los 7 solo en los primeros 5 giros de cada usuario (contados en su navegador); del 6.º giro en adelante, todo al azar
   const rigged=!fair&&N>SAFE&&spins<FREE_AFTER;
-  const t=rigged?SAFE+Math.floor(Math.random()*(N-SAFE)):Math.floor(Math.random()*N);
+  const all=names.map((_,i)=>i);
+  // "Tomi" nunca sale, en ningún giro ni modo (salvo que no quede nadie más)
+  const ok=all.filter(i=>!isNever(names[i]));
+  let pool=(rigged?all.filter(i=>i>=SAFE):all).filter(i=>ok.includes(i));
+  if(!pool.length)pool=ok.length?ok:all;
+  const t=pool[Math.floor(Math.random()*pool.length)];
   spins++;try{localStorage.setItem(KEY,String(spins))}catch(e){}
   const f=.18+Math.random()*.64;
   const want=-(t+f)*A;
