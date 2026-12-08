@@ -97,12 +97,12 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3
 
 <script>
 {
-const SAFE=6; // con más de 6 nombres, los primeros 6 nunca salen; con 6 o menos, todo al azar
+const SAFE=7; // con más de 7 nombres, los primeros 7 nunca salen; con 7 o menos, todo al azar
 const cols=["#ff3d6e","#ffb020","#2ec4b6","#7b5cff","#ff7a1a","#18a0fb","#e83fd1","#22c55e","#f43f5e","#facc15","#06b6d4","#a855f7"];
 const $=id=>document.getElementById(id);
 const list=$('list'),c=$('c'),x=c.getContext('2d'),go=$('go'),res=$('res'),hist=$('hist'),ptr=$('ptr'),ov=$('ov'),again=$('again');
 const S=c.width,R=S/2-12;
-const FREE_AFTER=5,KEY='ruleta-giros';
+const FREE_AFTER=3,KEY='ruleta-giros';
 let spins=0;try{spins=parseInt(localStorage.getItem(KEY)||'0',10)||0}catch(e){}
 let names=[],rot=Math.random()*Math.PI*2,spinning=false,fair=false,past=[];
 
@@ -162,7 +162,7 @@ function spin(){
   if(spinning)return;spinning=true;go.disabled=true;res.textContent="";res.classList.remove('pop');
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();}catch(e){}
   const N=names.length,A=Math.PI*2/N;
-  // regla de los 6 solo en los primeros 5 giros de cada usuario (contados en su navegador); del 6.º giro en adelante, todo al azar
+  // regla de los 7 solo en los primeros 3 giros de cada usuario (contados en su navegador); del 4.º giro en adelante, todo al azar
   const rigged=!fair&&N>SAFE&&spins<FREE_AFTER;
   const t=rigged?SAFE+Math.floor(Math.random()*(N-SAFE)):Math.floor(Math.random()*N);
   spins++;try{localStorage.setItem(KEY,String(spins))}catch(e){}
